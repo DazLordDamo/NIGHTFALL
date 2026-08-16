@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nightfall MC — Secure Terminal</title>
+<style>
+:root{
+  --bg:#050608; --panel:#0a0d12; --panel2:#11151d; --border:#1d2430;
+  --text:#e2e8f0; --muted:#718096; --accent:#5a32fa; --accent2:#7f5af0;
+  --green:#38a169; --red:#e53e3e; --yellow:#d69e2e;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Courier New', Courier, monospace, ui-sans-serif, system-ui; overflow-x: hidden;}
+button,input{font:inherit; font-family: inherit;}
+
+.glitch-text { text-shadow: 0.5px 0.5px 0px rgba(255,0,0,0.5), -0.5px -0.5px 0px rgba(0,255,255,0.5); }
+
+.app{display:flex;min-height:100vh; position: relative; z-index: 1;}
+.sidebar{width:250px;background:#050608;border-right:1px solid var(--border);padding:22px 16px;position:fixed;inset:0 auto 0 0; z-index: 10;}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 10px 28px}
+.logo{width:42px;height:42px;border-radius:6px;background:var(--panel2);display:grid;place-items:center;overflow:hidden;border:1px solid #333; filter: grayscale(40%) contrast(120%);}
+.logo img{width:100%;height:100%;object-fit:cover;}
+.brand strong{font-size:15px; letter-spacing: 1px; color: #fff; text-transform: uppercase;}
+.brand span{display:block;color:var(--accent2);font-size:10px;margin-top:2px; letter-spacing: 2px;}
+
+.nav-label{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#4a5568;padding:12px 11px 8px; font-weight: bold;}
+.nav button{width:100%;border:0;background:transparent;color:#a0aec0;text-align:left;padding:10px 12px;border-radius:4px;margin:2px 0;cursor:pointer; display:flex; align-items:center; transition: all 0.2s;}
+.nav button.active,.nav button:hover{background:#11151d;color:#fff; border-left: 3px solid var(--accent2);}
+.nav .icon{display:inline-block;width:25px;color:#718096; font-style: normal;}
+
+.sidebar-bottom{position:absolute;bottom:18px;left:16px;right:16px;border-top:1px dashed var(--border);padding-top:15px}
+.server-sync{font-size: 10px; color: var(--green); display: flex; align-items: center; gap: 6px; margin-bottom: 15px; padding: 0 8px; transition: color 0.3s;}
+.sync-dot{width: 6px; height: 6px; background: var(--green); border-radius: 50%; box-shadow: 0 0 5px var(--green); animation: pulse 2s infinite; transition: all 0.3s;}
+@keyframes pulse { 0% {opacity: 1;} 50% {opacity: 0.3;} 100% {opacity: 1;} }
+
+.profile{display:flex;align-items:center;gap:10px;padding:8px}
+.avatar{width:32px;height:32px;border-radius:4px;background:#1a202c;display:grid;place-items:center;font-size:12px; border: 1px solid #2d3748;}
+.profile small{display:block;color:var(--muted);font-size:10px}
+
+.main{margin-left:250px;width:calc(100% - 250px);padding:30px 34px}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px; border-bottom: 1px solid var(--border); padding-bottom: 15px;}
+h1{font-size:22px;margin:0 0 5px;letter-spacing:1px; text-transform: uppercase;}.subtitle{color:var(--muted);font-size:12px}
+.actions{display:flex;gap:9px}.btn{background:var(--panel);border:1px solid var(--border);color:#e2e8f0;padding:8px 12px;border-radius:4px;cursor:pointer; font-weight: bold; text-transform: uppercase; font-size: 11px; letter-spacing: 1px; transition: 0.2s;}.btn:hover{background: #1a202c;}.btn.primary{background:var(--accent);border-color:var(--accent);color:white; box-shadow: 0 0 10px rgba(90, 50, 250, 0.3);}.btn.primary:hover{background: var(--accent2);}
+
+/* Cards & Layout */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:19px; box-shadow: inset 0 0 20px rgba(0,0,0,0.5);}
+.stat-top{display:flex;justify-content:space-between;color:var(--muted);font-size:11px; text-transform: uppercase; letter-spacing: 1px;}.stat-icon{width:28px;height:28px;border-radius:4px;background:#11151d;display:grid;place-items:center; border: 1px solid #2d3748;}
+.stat-value{font-size:22px;font-weight:700;margin:15px 0 7px;letter-spacing:1px; color: #fff;}.trend{font-size:10px;color:var(--green)}.trend span{color:var(--muted)}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px; border-bottom: 1px dashed var(--border); padding-bottom: 10px;}.card-title{font-weight:700;font-size:13px; text-transform: uppercase; letter-spacing: 1px; color: var(--accent2);}.card-head small{color:var(--muted); font-size: 10px;}
+
+/* Term Tables */
+.term-table{display:flex; flex-direction: column; gap: 10px;}
+.term-row{display: grid; background: #0a0d12; border: 1px solid #2d3748; padding: 12px; align-items: center; gap: 15px;}
+.term-row.head{border-bottom: 1px dashed var(--border); padding-bottom: 8px; border-top: none; border-left: none; border-right: none; background: transparent; color: var(--muted); font-size: 10px; font-weight: bold; text-transform: uppercase;}
+.badge{font-size: 10px; background: #2d3748; padding: 4px 8px; text-align: center; color: #e2e8f0; text-transform: uppercase; font-weight: bold; width: fit-content;}
+.badge.red{background: var(--red); color: white;}
+.badge.accent{background: var(--accent2); color: white;}
+.badge.yellow{background: #744210; color: var(--yellow); border: 1px solid var(--yellow);}
+.badge.green{background: #014636; color: var(--green); border: 1px solid var(--green);}
+.term-desc{font-size: 12px; color: #cbd5e0;}
+
+/* Ledger Specific */
+.ledger-grid{grid-template-columns: 80px 1fr 100px 100px 100px 80px;}
+.mono-num{font-family: 'Courier New', Courier, monospace; letter-spacing: -0.5px;}
+
+/* Slide-out Panel Overlay */
+.slide-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 99; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; backdrop-filter: blur(2px); }
+.slide-overlay.open { opacity: 1; pointer-events: auto; }
+
+/* Slide-out Panel */
+.slide-panel { position: fixed; top: 0; right: -450px; width: 450px; height: 100vh; background: var(--panel2); border-left: 1px solid var(--border); box-shadow: -5px 0 30px rgba(0,0,0,0.8); transition: right 0.3s ease; z-index: 100; padding: 30px; overflow-y: auto; display: flex; flex-direction: column; }
+.slide-panel.open { right: 0; }
+.panel-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 25px; }
+.panel-title { font-size: 16px; font-weight: bold; color: #fff; text-transform: uppercase; letter-spacing: 1px; }
+.close-btn { background: transparent; border: none; color: var(--muted); font-size: 20px; cursor: pointer; transition: 0.2s; }
+.close-btn:hover { color: var(--red); }
+
+/* Live Calculator Block */
+.calc-block { background: #0a0d12; border: 1px solid #2d3748; padding: 15px; border-radius: 4px; margin-bottom: 20px; }
+.calc-row { display: flex; justify-content: space-between; font-family: 'Courier New', Courier, monospace; font-size: 14px; margin-bottom: 8px; }
+.calc-divider { height: 1px; background: dashed 1px var(--border); margin: 10px 0; border-bottom: 1px dashed #2d3748; }
+
+/* Forms / Settings */
+.form-group{margin-bottom: 15px;}
+.form-group label{display: block; font-size: 11px; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px;}
+.form-group input, .form-group select{width: 100%; background: #0a0d12; border: 1px solid #2d3748; color: #fff; padding: 10px; border-radius: 2px; font-family: inherit;}
+.form-group input:focus{outline: none; border-color: var(--accent2);}
+
+/* Utilities */
+.hidden { display: none !important; }
+.text-red { color: var(--red); }
+.text-green { color: var(--green); }
+.text-yellow { color: var(--yellow); }
+
+/* Mobile Crunch */
+@media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+@media(max-width:750px){
+  .sidebar{width:65px;padding:18px 9px}.brand div:not(.logo),.nav-label,.nav button span,.profile div:not(.avatar), .server-sync span{display:none}.main{margin-left:65px;width:calc(100% - 65px);padding:22px 16px}.stats{grid-template-columns:1fr}.topbar{flex-direction: column; align-items:flex-start; gap:12px}.actions{width:100%; justify-content: space-between;}
+  .term-table .term-row.head { display: none; }
+  .term-table .term-row { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; border-radius: 6px; margin-bottom: 10px; padding: 15px; }
+  .term-table .term-row > div { width: 100%; }
+  .slide-panel { width: 100%; right: -100%; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand">
+    <div class="logo">
+      <img src="Screenshot 2026-08-17 105216.png" alt="Nightfall MC">
+    </div>
+    <div><strong class="glitch-text">NIGHTFALL</strong><span>SECURE_OS v2.7</span></div>
+  </div>
+  
+  <div class="nav-label">Operations</div>
+  <div class="nav">
+    <button class="nav-btn active" data-target="view-dashboard"><span class="icon">💻</span><span>Terminal Main</span></button>
+    <button class="nav-btn" data-target="view-contracts"><span class="icon">🎯</span><span>Contracts</span></button>
+  </div>
+  
+  <div class="nav-label">Assets & Intel</div>
+  <div class="nav">
+    <button class="nav-btn" data-target="view-finances"><span class="icon">💵</span><span>Wash Ledgers</span></button>
+  </div>
+  
+  <div class="sidebar-bottom">
+    <div id="sync-container" class="server-sync">
+      <div id="sync-dot" class="sync-dot"></div>
+      <span id="player-count">City Sync: Connecting...</span>
+    </div>
+    <div class="profile"><div class="avatar">SYS</div><div><b style="font-size:12px; color: #fff;">Admin_01</b><small>Access Level: OVERRIDE</small></div></div>
+  </div>
+</aside>
+
+<main class="main">
+  
+  <!-- VIEW: DASHBOARD -->
+  <div id="view-dashboard" class="view-section">
+    <div class="topbar">
+      <div><h1 class="glitch-text">Operations Overview</h1><div class="subtitle">System encrypted. Connection secure.</div></div>
+      <div class="actions"><button class="btn primary" onclick="openPanel('log-wash-panel')">＋ LOG WASH</button></div>
+    </div>
+
+    <section class="stats">
+      <div class="card"><div class="stat-top"><span>Dirty Processed</span><div class="stat-icon">💵</div></div><div class="stat-value" id="dash-dirty">$2,485,600</div><div class="trend">↑ 12.8% <span>cycle rate</span></div></div>
+      <div class="card"><div class="stat-top"><span>Clean Returned</span><div class="stat-icon">💼</div></div><div class="stat-value" id="dash-clean">$1,889,056</div><div class="trend">↑ 10.4% <span>cycle rate</span></div></div>
+      <div class="card"><div class="stat-top"><span>Heat Level</span><div class="stat-icon">🚨</div></div><div class="stat-value text-yellow">ELEVATED</div><div class="trend"><span>FIB presence detected</span></div></div>
+      <div class="card"><div class="stat-top"><span>Active Contracts</span><div class="stat-icon">🎯</div></div><div class="stat-value">4</div><div class="trend"><span>2 pending completion</span></div></div>
+    </section>
+  </div>
+
+  <!-- VIEW: CONTRACTS -->
+  <div id="view-contracts" class="view-section hidden">
+    <div class="topbar">
+      <div><h1 class="glitch-text">Bounty & Contracts</h1><div class="subtitle">Open tasks for club members.</div></div>
+    </div>
+    
+    <div class="card">
+      <div class="term-table">
+        <div class="term-row head" style="grid-template-columns: 80px 1fr 120px 100px;">
+          <div>Class</div>
+          <div>Description / Target</div>
+          <div>Payout</div>
+          <div>Action</div>
+        </div>
+        <div class="term-row" style="grid-template-columns: 80px 1fr 120px 100px;">
+          <div class="badge red">HIT</div>
+          <div class="term-desc"><strong>Target:</strong> Ballas affiliate spotted near Grove St.</div>
+          <div class="text-green mono-num" style="font-weight: bold; font-size: 13px;">$15,000</div>
+          <div><button class="btn" style="width: 100%;">CLAIM</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW: WASH LEDGERS -->
+  <div id="view-finances" class="view-section hidden">
+    <div class="topbar">
+      <div><h1 class="glitch-text">Wash Ledgers</h1><div class="subtitle">Encrypted historical transaction data.</div></div>
+      <div class="actions"><button class="btn primary" onclick="openPanel('log-wash-panel')">＋ LOG WASH</button></div>
+    </div>
+
+    <div class="card">
+      <div class="term-table" id="ledger-table">
+        <div class="term-row head ledger-grid">
+          <div>ID</div>
+          <div>Operator / Alias</div>
+          <div>Dirty Input</div>
+          <div>Tax / Fee</div>
+          <div>Clean Out</div>
+          <div>Status</div>
+        </div>
+        <!-- Data will be injected here by Firebase -->
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE-OUT PANEL (LOG WASH) -->
+  <div class="slide-overlay" id="slide-overlay" onclick="closePanel()"></div>
+  <div class="slide-panel" id="log-wash-panel">
+    <div class="panel-header">
+      <div class="panel-title">Initiate Wash Protocol</div>
+      <button class="close-btn" onclick="closePanel()">✕</button>
+    </div>
+    
+    <div class="form-group">
+      <label>Operator / Submitting Member</label>
+      <input type="text" id="wash-operator" placeholder="e.g. John Doe" autocomplete="off">
+    </div>
+    
+    <div class="form-group">
+      <label>Dirty Cash Handed In ($)</label>
+      <input type="number" id="calc-dirty" placeholder="10000" min="0" autocomplete="off">
+    </div>
+
+    <div class="calc-block">
+      <div class="calc-row">
+        <span style="color:var(--muted)">Standard Wash Fee (24%)</span>
+        <span class="text-red" id="calc-fee">-$0</span>
+      </div>
+      <div class="calc-divider"></div>
+      <div class="calc-row" style="font-weight: bold; font-size: 18px;">
+        <span style="color:#fff">Clean Return</span>
+        <span class="text-green" id="calc-clean">+$0</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Transaction Notes (Optional)</label>
+      <input type="text" id="wash-notes" placeholder="Stashed in Garage B..." autocomplete="off">
+    </div>
+
+    <div style="margin-top: auto; display: flex; gap: 10px;">
+      <button class="btn" style="flex: 1;" onclick="closePanel()">CANCEL</button>
+      <button class="btn primary" style="flex: 2;" id="submit-wash-btn" onclick="submitWash()">SUBMIT TRANSACTION</button>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<!-- FIREBASE SDKs (v8 compat) -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+<script>
+  // --- FIREBASE INITIALIZATION ---
+  const firebaseConfig = {
+    apiKey: "AIzaSyCSQnuy8qaKJkco69iE5urVNr5FPMSx34w",
+    authDomain: "nightfall-terminal.firebaseapp.com",
+    projectId: "nightfall-terminal",
+    storageBucket: "nightfall-terminal.firebasestorage.app",
+    messagingSenderId: "383799418770",
+    appId: "1:383799418770:web:e2e0a7920c0453729bab4b",
+    measurementId: "G-44E4M1VDR7"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+  console.log("Firebase Database Connected.");
+
+  // --- UI NAVIGATION ---
+  document.addEventListener('DOMContentLoaded', () => {
+    const navButtons = document.querySelectorAll('.nav-btn[data-target]');
+    const views = document.querySelectorAll('.view-section');
+
+    navButtons.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        navButtons.forEach(b => b.classList.remove('active'));
+        e.currentTarget.classList.add('active');
+        views.forEach(view => view.classList.add('hidden'));
+        const targetId = e.currentTarget.getAttribute('data-target');
+        document.getElementById(targetId).classList.remove('hidden');
+      });
+    });
+
+    // Load Ledgers immediately on boot
+    loadLedgers();
+  });
+
+  // --- SLIDE OUT PANEL LOGIC ---
+  const overlay = document.getElementById('slide-overlay');
+  let currentOpenPanel = null;
+
+  window.openPanel = function(panelId) {
+    const panel = document.getElementById(panelId);
+    if(panel) {
+      panel.classList.add('open');
+      overlay.classList.add('open');
+      currentOpenPanel = panel;
+    }
+  };
+
+  window.closePanel = function() {
+    if(currentOpenPanel) {
+      currentOpenPanel.classList.remove('open');
+      overlay.classList.remove('open');
+      currentOpenPanel = null;
+      
+      // Reset form fields
+      document.getElementById('wash-operator').value = '';
+      document.getElementById('calc-dirty').value = '';
+      document.getElementById('wash-notes').value = '';
+      document.getElementById('calc-fee').innerText = '-$0';
+      document.getElementById('calc-clean').innerText = '+$0';
+    }
+  };
+
+  // --- LIVE 24% CALCULATOR ---
+  const dirtyInput = document.getElementById('calc-dirty');
+  const feeOutput = document.getElementById('calc-fee');
+  const cleanOutput = document.getElementById('calc-clean');
+
+  dirtyInput.addEventListener('input', (e) => {
+    let val = parseFloat(e.target.value);
+    if(isNaN(val)) val = 0;
+    
+    let fee = val * 0.24;
+    let clean = val - fee;
+
+    feeOutput.innerText = '-$' + fee.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 0});
+    cleanOutput.innerText = '+$' + clean.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 0});
+  });
+
+  // --- FIREBASE: SUBMIT WASH ---
+  window.submitWash = function() {
+    const operator = document.getElementById('wash-operator').value;
+    const dirty = parseFloat(dirtyInput.value);
+    const notes = document.getElementById('wash-notes').value;
+    const submitBtn = document.getElementById('submit-wash-btn');
+    
+    if(!operator || isNaN(dirty) || dirty <= 0) {
+      alert("System Error: Operator Name and valid Dirty Cash amount required.");
+      return;
+    }
+
+    submitBtn.innerText = "PROCESSING...";
+    submitBtn.disabled = true;
+
+    const washData = {
+      operator: operator,
+      dirty_amount: dirty,
+      fee_amount: dirty * 0.24,
+      clean_returned: dirty - (dirty * 0.24),
+      notes: notes,
+      status: 'CLEARED',
+      timestamp: firebase.firestore.FieldValue.serverTimestamp()
+    };
+
+    db.collection("wash_ledgers").add(washData)
+      .then(() => {
+        submitBtn.innerText = "SUBMIT TRANSACTION";
+        submitBtn.disabled = false;
+        closePanel();
+        loadLedgers(); // Refresh the table
+      })
+      .catch(err => {
+        console.error("Database write error: ", err);
+        alert("Error saving to database. Check connection.");
+        submitBtn.innerText = "SUBMIT TRANSACTION";
+        submitBtn.disabled = false;
+      });
+  };
+
+  // --- FIREBASE: LOAD LEDGERS ---
+  function loadLedgers() {
+    const table = document.getElementById('ledger-table');
+    
+    // Clear out everything except the header row
+    table.innerHTML = `
+      <div class="term-row head ledger-grid">
+        <div>ID</div>
+        <div>Operator / Alias</div>
+        <div>Dirty Input</div>
+        <div>Tax / Fee</div>
+        <div>Clean Out</div>
+        <div>Status</div>
+      </div>
+    `;
+
+    db.collection("wash_ledgers").orderBy("timestamp", "desc").limit(50).get().then((querySnapshot) => {
+      let totalDirty = 0;
+      let totalClean = 0;
+
+      querySnapshot.forEach((doc) => {
+        const data = doc.data();
+        const id = doc.id.substring(0, 5).toUpperCase(); // Make a short ID
+        
+        totalDirty += data.dirty_amount || 0;
+        totalClean += data.clean_returned || 0;
+
+        const row = document.createElement('div');
+        row.className = 'term-row ledger-grid';
+        row.innerHTML = `
+          <div class="mono-num" style="color:var(--muted);">#${id}</div>
+          <div class="term-desc"><strong>${data.operator}</strong>${data.notes ? `<br><span style="font-size:10px; color:var(--muted)">${data.notes}</span>` : ''}</div>
+          <div class="mono-num text-red">-$${(data.dirty_amount || 0).toLocaleString()}</div>
+          <div class="mono-num" style="color:var(--muted);">-24%</div>
+          <div class="mono-num text-green">+$${(data.clean_returned || 0).toLocaleString()}</div>
+          <div><span class="badge green">${data.status}</span></div>
+        `;
+        table.appendChild(row);
+      });
+
+      // Update Dashboard Stats with real data
+      if (totalDirty > 0) {
+        document.getElementById('dash-dirty').innerText = '$' + totalDirty.toLocaleString();
+        document.getElementById('dash-clean').innerText = '$' + totalClean.toLocaleString();
+      }
+    }).catch(error => {
+      console.log("Error getting ledgers: ", error);
+      table.innerHTML += `<div class="term-desc" style="padding: 20px; text-align: center; color: var(--red);">[DATABASE CONNECTION FAILED]</div>`;
+    });
+  }
+</script>
+</body>
+</html>
